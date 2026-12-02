@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Color Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap">
+<style>
+:root{--fg:#111;--panel:rgba(255,255,255,.55);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{color-scheme:light dark}
+body{margin:0;min-height:100vh;font-family:"Bricolage Grotesque",system-ui,sans-serif;background:hsl(210 70% 55%);color:var(--fg);transition:background .15s,color .15s;display:grid;place-items:center;padding:24px}
+main{width:100%;max-width:560px}
+h1{font-size:clamp(3rem,14vw,6.5rem);line-height:.9;margin:0 0 20px;font-weight:800;letter-spacing:-.04em}
+.panel{background:var(--panel);backdrop-filter:blur(10px);border-radius:20px;padding:20px}
+label{display:grid;grid-template-columns:5.5rem 1fr 3rem;align-items:center;gap:12px;margin:10px 0;font-weight:700}
+label output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--fg)}
+.code{display:flex;gap:10px;align-items:center;margin-top:16px}
+code{flex:1;font:700 1.05rem ui-monospace,Menlo,monospace;background:var(--fg);color:var(--bg);padding:12px 14px;border-radius:10px;overflow-x:auto;white-space:nowrap}
+button{font:inherit;font-weight:700;border:2px solid var(--fg);background:transparent;color:var(--fg);padding:10px 14px;border-radius:10px;cursor:pointer}
+button:hover{background:var(--fg);color:var(--bg)}
+:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.saved{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;min-height:44px}
+.saved p{margin:0;opacity:.75;align-self:center}
+.chip{width:44px;height:44px;border-radius:50%;border:3px solid var(--fg);padding:0}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Color Lab</h1>
+  <section class="panel" aria-label="Color controls">
+    <label>Hue <input type="range" id="h" min="0" max="360" value="210"><output id="ho"></output></label>
+    <label>Saturation <input type="range" id="s" min="0" max="100" value="70"><output id="so"></output></label>
+    <label>Lightness <input type="range" id="l" min="0" max="100" value="55"><output id="lo"></output></label>
+    <div class="code">
+      <code id="css" aria-live="polite"></code>
+      <button id="copy">Copy</button>
+    </div>
+    <div class="code" style="margin-top:10px">
+      <button id="rand">Random color</button>
+      <button id="save">Save color</button>
+    </div>
+    <div class="saved" id="saved"><p>Saved colors appear here. Click one to bring it back.</p></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const h = $('h'), s = $('s'), l = $('l');
+const saved = $('saved');
+
+function update() {
+  const color = `hsl(${h.value} ${s.value}% ${l.value}%)`;
+  document.body.style.background = color;
+  // pick black or white text depending on lightness
+  const dark = Number(l.value) < 50;
+  const fg = dark ? '#fff' : '#111';
+  const bg = dark ? '#111' : '#fff';
+  document.body.style.setProperty('--fg', fg);
+  document.body.style.setProperty('--bg', bg);
+  document.body.style.setProperty('--panel', dark ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.55)');
+  $('ho').textContent = h.value + '°';
+  $('so').textContent = s.value + '%';
+  $('lo').textContent = l.value + '%';
+  $('css').textContent = `background: ${color};`;
+}
+
+[h, s, l].forEach(el => el.addEventListener('input', update));
+
+$('rand').addEventListener('click', () => {
+  h.value = Math.floor(Math.random() * 361);
+  s.value = 40 + Math.floor(Math.random() * 60);
+  l.value = 25 + Math.floor(Math.random() * 55);
+  update();
+});
+
+$('copy').addEventListener('click', async () => {
+  const btn = $('copy');
+  try {
+    await navigator.clipboard.writeText($('css').textContent);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    btn.textContent = 'Select and copy';
+  }
+  setTimeout(() => btn.textContent = 'Copy', 1400);
+});
+
+$('save').addEventListener('click', () => {
+  const empty = saved.querySelector('p');
+  if (empty) empty.remove();
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.style.background = `hsl(${h.value} ${s.value}% ${l.value}%)`;
+  chip.setAttribute('aria-label', `Restore hue ${h.value}, saturation ${s.value}, lightness ${l.value}`);
+  const vals = [h.value, s.value, l.value];
+  chip.addEventListener('click', () => {
+    [h.value, s.value, l.value] = vals;
+    update();
+  });
+  saved.appendChild(chip);
+});
+
+update();
+</script>
+</body>
+</html>
